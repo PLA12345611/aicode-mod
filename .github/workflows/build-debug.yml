@@ -1,0 +1,40 @@
+name: Build Debug APK
+
+# 二改版专用：手动触发或 push 到 master 时构建 debug 包，产出可安装的 APK。
+# 用公共仓库的 runner（4 vCPU / 16 GB），比本地 ARM 容器快得多。
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+    paths-ignore:
+      - '**.md'
+      - 'docs-site/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aicode-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 30
